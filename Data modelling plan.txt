@@ -1,0 +1,72 @@
+ENTITIES ----
+
+CREATE TABLE user (
+    user_id     INT PRIMARY KEY,
+    name        TEXT
+);
+
+CREATE TABLE application (
+    application_id  INT PRIMARY KEY,
+    name            TEXT NOT NULL UNIQUE        -- e.g. salesforce, skype_bot
+);
+
+CREATE TABLE category (
+    category_id  BIGSERIAL PRIMARY KEY,
+    name         TEXT NOT NULL UNIQUE           -- e.g. CRM, Bots
+);
+
+CREATE TABLE business_object (
+    object_id  BIGSERIAL PRIMARY KEY,
+    name       TEXT NOT NULL UNIQUE             -- e.g. opportunity, ticket
+);
+
+CREATE TABLE recipe (
+    recipe_id            INT      NOT NULL,
+    version_no           INT     NOT NULL,
+    user_id              INT      NOT NULL REFERENCES app_user (user_id),
+    name                 TEXT NOT NULL,
+    description          TEXT,
+    created_at           TIMESTAMPTZ, -- Date time and timezone
+    updated_at           TIMESTAMPTZ,
+    runnable             BOOLEAN     NOT NULL DEFAULT FALSE,
+    running              BOOLEAN     NOT NULL DEFAULT FALSE,
+    job_succeeded_count  INTEGER     NOT NULL DEFAULT 0,
+    job_failed_count     INTEGER     NOT NULL DEFAULT 0,
+    CONSTRAINT pk_recipe AS PRIMARY KEY (recipe_id, version_no)
+);
+
+
+
+RELATIONSHIPS --------
+
+CREATE TABLE recipe_parent (
+    parent_recipe_id INT FOREIGN KEY REFERENCES recipe(recipe_id)
+    child_recipe_id INT FOREIGN KEY REFERENCES recipe(recipe_id)
+)
+
+CREATE TABLE recipe_app (
+    recipe_id       INT  NOT NULL,
+    version_no      INT NOT NULL,
+    application_id  INT  NOT NULL REFERENCES application (application_id),
+
+    PRIMARY KEY (recipe_id, version_no, application_id),     -- one row per distinct app
+    FOREIGN KEY (recipe_id, version_no) REFERENCES recipe (recipe_id, version_no)
+);
+
+CREATE TABLE recipe_category (
+    recipe_id    INT  NOT NULL,
+    version_no   INT NOT NULL,
+    category_id  INT  NOT NULL REFERENCES category (category_id),
+
+    PRIMARY KEY (recipe_id, version_no, category_id),
+    FOREIGN KEY (recipe_id, version_no) REFERENCES recipe (recipe_id, version_no)
+);
+
+CREATE TABLE recipe_object (
+    recipe_id   INT  NOT NULL,
+    version_no  INT NOT NULL,
+    object_id   INT  NOT NULL REFERENCES business_object (object_id),
+    
+    PRIMARY KEY (recipe_id, version_no, object_id),
+    FOREIGN KEY (recipe_id, version_no) REFERENCES recipe (recipe_id, version_no)
+);
